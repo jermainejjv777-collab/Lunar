@@ -1,0 +1,353 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>LUNAR - 3D Body</title>
+
+<style>
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+body {
+  background: #050914;
+  color: white;
+  font-family: Arial, sans-serif;
+  overflow: hidden;
+}
+
+header {
+  position: absolute;
+  top: 20px;
+  width: 100%;
+  text-align: center;
+  z-index: 5;
+}
+
+header h1 {
+  letter-spacing: 8px;
+  color: #a8d9ff;
+}
+
+header p {
+  color: #8299b7;
+  font-size: 12px;
+  margin-top: 8px;
+}
+
+#scene {
+  width: 100vw;
+  height: 100vh;
+}
+
+.controls {
+  position: absolute;
+  bottom: 25px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  justify-content: center;
+  width: 95%;
+}
+
+button {
+  background: #101f36;
+  border: 1px solid #527eae;
+  color: white;
+  padding: 12px 18px;
+  border-radius: 25px;
+  cursor: pointer;
+}
+
+button:active {
+  background: #315d88;
+}
+
+.status {
+  position: absolute;
+  bottom: 90px;
+  width: 100%;
+  text-align: center;
+  color: #8ebce8;
+  font-size: 12px;
+}
+</style>
+</head>
+
+<body>
+
+<header>
+  <h1>LUNAR</h1>
+  <p>BUILD 001 — BODY SYSTEM</p>
+</header>
+
+<div id="scene"></div>
+
+<div class="status" id="status">
+  LUNAR BODY SYSTEM ONLINE
+</div>
+
+<div class="controls">
+  <button onclick="toggleRotation()">Rotate</button>
+  <button onclick="resetView()">Reset View</button>
+  <button onclick="guardianMode()">Guardian Mode</button>
+</div>
+
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js"
+  }
+}
+</script>
+
+<script type="module">
+import * as THREE from "three";
+
+const container = document.getElementById("scene");
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x050914);
+
+const camera = new THREE.PerspectiveCamera(
+  45,
+  window.innerWidth / window.innerHeight,
+  0.1,
+  1000
+);
+
+camera.position.set(0, 2, 8);
+
+const renderer = new THREE.WebGLRenderer({
+  antialias: true
+});
+
+renderer.setSize(window.innerWidth, window.innerHeight);
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+renderer.shadowMap.enabled = true;
+container.appendChild(renderer.domElement);
+
+// LIGHTING
+
+scene.add(new THREE.AmbientLight(0xffffff, 1.5));
+
+const mainLight = new THREE.PointLight(0x8ecbff, 35);
+mainLight.position.set(3, 5, 5);
+scene.add(mainLight);
+
+const blueLight = new THREE.PointLight(0x285bff, 25);
+blueLight.position.set(-4, 2, -3);
+scene.add(blueLight);
+
+// MATERIALS
+
+const skin = new THREE.MeshStandardMaterial({
+  color: 0xc5d9ec,
+  roughness: 0.45,
+  metalness: 0.15
+});
+
+const bodyMaterial = new THREE.MeshStandardMaterial({
+  color: 0x162c48,
+  roughness: 0.4,
+  metalness: 0.5
+});
+
+const eyeMaterial = new THREE.MeshStandardMaterial({
+  color: 0x69caff,
+  emissive: 0x168cff,
+  emissiveIntensity: 2
+});
+
+// LUNAR BODY
+
+const lunar = new THREE.Group();
+scene.add(lunar);
+
+function sphere(parent, x, y, z, sx, sy, sz, material) {
+  const geometry = new THREE.SphereGeometry(1, 32, 32);
+  const mesh = new THREE.Mesh(geometry, material);
+
+  mesh.position.set(x, y, z);
+  mesh.scale.set(sx, sy, sz);
+
+  parent.add(mesh);
+  return mesh;
+}
+
+function capsule(parent, x, y, z, radius, length, material) {
+  const geometry = new THREE.CapsuleGeometry(
+    radius,
+    length,
+    8,
+    16
+  );
+
+  const mesh = new THREE.Mesh(geometry, material);
+  mesh.position.set(x, y, z);
+  parent.add(mesh);
+
+  return mesh;
+}
+
+// HEAD
+
+sphere(lunar, 0, 2.25, 0, 0.55, 0.68, 0.5, skin);
+
+// EYES
+
+sphere(lunar, -0.21, 2.34, 0.445, 0.065, 0.055, 0.04, eyeMaterial);
+sphere(lunar, 0.21, 2.34, 0.445, 0.065, 0.055, 0.04, eyeMaterial);
+
+// NECK
+
+capsule(lunar, 0, 1.55, 0, 0.18, 0.3, skin);
+
+// TORSO
+
+sphere(lunar, 0, 1.0, 0, 0.52, 0.72, 0.3, bodyMaterial);
+
+// SHOULDERS
+
+sphere(lunar, -0.62, 1.35, 0, 0.24, 0.24, 0.25, bodyMaterial);
+sphere(lunar, 0.62, 1.35, 0, 0.24, 0.24, 0.25, bodyMaterial);
+
+// ARMS
+
+const leftArm = new THREE.Group();
+leftArm.position.set(-0.65, 1.25, 0);
+lunar.add(leftArm);
+
+capsule(leftArm, 0, -0.4, 0, 0.17, 0.65, skin);
+sphere(leftArm, 0, -0.85, 0, 0.18, 0.19, 0.18, skin);
+
+const rightArm = new THREE.Group();
+rightArm.position.set(0.65, 1.25, 0);
+lunar.add(rightArm);
+
+capsule(rightArm, 0, -0.4, 0, 0.17, 0.65, skin);
+sphere(rightArm, 0, -0.85, 0, 0.18, 0.19, 0.18, skin);
+
+// LEGS
+
+capsule(lunar, -0.23, -0.05, 0, 0.2, 0.95, bodyMaterial);
+capsule(lunar, 0.23, -0.05, 0, 0.2, 0.95, bodyMaterial);
+
+// FEET
+
+sphere(lunar, -0.23, -0.65, 0.12, 0.22, 0.14, 0.38, skin);
+sphere(lunar, 0.23, -0.65, 0.12, 0.22, 0.14, 0.38, skin);
+
+// GROUND
+
+const ground = new THREE.Mesh(
+  new THREE.CircleGeometry(3, 64),
+  new THREE.MeshStandardMaterial({
+    color: 0x0c1930,
+    roughness: 0.8
+  })
+);
+
+ground.rotation.x = -Math.PI / 2;
+ground.position.y = -0.85;
+scene.add(ground);
+
+// MOVEMENT
+
+let rotating = true;
+let guardian = false;
+
+function animate() {
+  requestAnimationFrame(animate);
+
+  if (rotating) {
+    lunar.rotation.y += 0.003;
+  }
+
+  lunar.position.y = Math.sin(Date.now() * 0.001) * 0.04;
+
+  if (guardian) {
+    lunar.scale.setScalar(1.04);
+  } else {
+    lunar.scale.setScalar(1);
+  }
+
+  renderer.render(scene, camera);
+}
+
+animate();
+
+// CONTROLS
+
+window.toggleRotation = function() {
+  rotating = !rotating;
+};
+
+window.resetView = function() {
+  lunar.rotation.set(0, 0, 0);
+  camera.position.set(0, 2, 8);
+  camera.lookAt(0, 0.8, 0);
+};
+
+window.guardianMode = function() {
+  guardian = !guardian;
+
+  document.getElementById("status").textContent =
+    guardian ? "GUARDIAN MODE ACTIVE" : "LUNAR BODY SYSTEM ONLINE";
+};
+
+// TOUCH AND MOUSE ROTATION
+
+let dragging = false;
+let previousX = 0;
+
+renderer.domElement.addEventListener("pointerdown", (event) => {
+  dragging = true;
+  previousX = event.clientX;
+});
+
+renderer.domElement.addEventListener("pointermove", (event) => {
+  if (!dragging) return;
+
+  const movement = event.clientX - previousX;
+  lunar.rotation.y += movement * 0.01;
+  previousX = event.clientX;
+});
+
+window.addEventListener("pointerup", () => {
+  dragging = false;
+});
+
+// ZOOM
+
+renderer.domElement.addEventListener("wheel", (event) => {
+  camera.position.z = THREE.MathUtils.clamp(
+    camera.position.z + event.deltaY * 0.005,
+    3,
+    12
+  );
+});
+
+// RESPONSIVE
+
+window.addEventListener("resize", () => {
+  camera.aspect = window.innerWidth / window.innerHeight;
+  camera.updateProjectionMatrix();
+
+  renderer.setSize(
+    window.innerWidth,
+    window.innerHeight
+  );
+});
+
+camera.lookAt(0, 0.8, 0);
+
+</script>
+</body>
+</html>
